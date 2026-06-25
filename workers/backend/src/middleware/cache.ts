@@ -25,7 +25,7 @@ const ENTITY_TTL: Partial<Record<EntityCacheKey, number>> = {
 };
 
 // In-memory cache (per-isolate, fast)
-class MemoryCache {
+export class MemoryCache {
   private cache = new Map<string, CacheEntry<unknown>>();
   private keys = new Map<string, Set<string>>(); // tag -> keys
 
@@ -250,7 +250,16 @@ export function createCacheMiddleware(env: WorkerEnv) {
     queryWithCache,
     queryOneWithCache,
     memory,
-  };
+  } as const;
 }
 
-export type CacheMiddleware = ReturnType<typeof createCacheMiddleware>;
+export interface CacheMiddleware {
+  getCached: <T>(cacheKey: string, entityType: EntityCacheKey, options?: CacheOptions) => Promise<T | null>;
+  setCached: <T>(cacheKey: string, data: T, entityType: EntityCacheKey, options?: CacheOptions) => Promise<void>;
+  invalidateCache: (tag: string) => Promise<void>;
+  deleteCached: (key: string) => Promise<void>;
+  clearAll: () => Promise<void>;
+  queryWithCache: <T>(cacheKey: string, query: () => Promise<T[]>, entityType: EntityCacheKey, options?: CacheOptions) => Promise<T[]>;
+  queryOneWithCache: <T>(cacheKey: string, query: () => Promise<T | undefined>, entityType: EntityCacheKey, options?: CacheOptions) => Promise<T | undefined>;
+  memory: MemoryCache;
+}
