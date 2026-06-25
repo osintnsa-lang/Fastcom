@@ -1,0 +1,12 @@
+# SvelteShop Admin Worker
+
+.DS_Store
+node_modules/
+/build/
+/.svelte-kit/
+/dist/
+package/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
