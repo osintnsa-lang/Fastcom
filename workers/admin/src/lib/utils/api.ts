@@ -1,12 +1,4 @@
-// API client stub — will be replaced with Hono RPC client once Backend Worker is ready
-
-export interface ApiClient {
-	get: <T>(path: string, params?: Record<string, string>) => Promise<T>;
-	post: <T>(path: string, body?: unknown) => Promise<T>;
-	put: <T>(path: string, body?: unknown) => Promise<T>;
-	patch: <T>(path: string, body?: unknown) => Promise<T>;
-	delete: <T>(path: string) => Promise<T>;
-}
+import type { ApiResponse, PaginatedResult, DashboardStats, SalesSummary } from '@svelteshop/shared-schema';
 
 let baseUrl = '';
 
@@ -19,7 +11,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 	const options: RequestInit = {
 		method,
 		headers: {
-			'Content-Type': 'application/json'
+			'Content-Type': 'application/json',
+			'Accept': 'application/json'
 		},
 		credentials: 'include'
 	};
@@ -32,7 +25,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 	if (!response.ok) {
 		const error = await response.json().catch(() => ({ message: response.statusText }));
-		throw new ApiError(response.status, error.message ?? 'API request failed');
+		throw new ApiError(response.status, error?.error?.message ?? error.message ?? 'API request failed');
 	}
 
 	return response.json();
@@ -48,13 +41,73 @@ export class ApiError extends Error {
 	}
 }
 
-export const api: ApiClient = {
+export const api = {
 	get: <T>(path: string, params?: Record<string, string>) => {
 		const query = params ? '?' + new URLSearchParams(params).toString() : '';
-		return request<T>('GET', `${path}${query}`);
+		return request<ApiResponse<T>>('GET', `${path}${query}`);
 	},
-	post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
-	put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
-	patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
-	delete: <T>(path: string) => request<T>('DELETE', path)
+	post: <T>(path: string, body?: unknown) => request<ApiResponse<T>>('POST', path, body),
+	put: <T>(path: string, body?: unknown) => request<ApiResponse<T>>('PUT', path, body),
+	patch: <T>(path: string, body?: unknown) => request<ApiResponse<T>>('PATCH', path, body),
+	delete: <T>(path: string) => request<ApiResponse<T>>('DELETE', path)
+};
+
+// ============================================================
+// Data Service — typed CRUD helpers for each entity
+// ============================================================
+
+function createEntityService<T>(endpoint: string) {
+	return {
+		list: (params?: Record<string, string>) =>
+			api.get<PaginatedResult<T>>(`/api/${endpoint}`, params),
+		getById: (id: string) =>
+			api.get<T>(`/api/${endpoint}/${id}`),
+		create: (data: Partial<T>) =>
+			api.post<T>(`/api/${endpoint}`, data),
+		update: (id: string, data: Partial<T>) =>
+			api.put<T>(`/api/${endpoint}/${id}`, data),
+		delete: (id: string) =>
+			api.delete<null>(`/api/${endpoint}/${id}`),
+	};
+}
+
+// Entity services
+export const products = createEntityService<any>('products');
+export const categories = createEntityService<any>('categories');
+export const customers = createEntityService<any>('customers');
+export const orders = createEntityService<any>('orders');
+export const coupons = createEntityService<any>('coupons');
+export const pages = createEntityService<any>('pages');
+export const blogPosts = createEntityService<any>('blog-posts');
+export const services = createEntityService<any>('services');
+export const bookings = createEntityService<any>('bookings');
+export const media = createEntityService<any>('media');
+export const settings = createEntityService<any>('settings');
+export const shippingZones = createEntityService<any>('shipping-zones');
+export const taxRates = createEntityService<any>('tax-rates');
+export const paymentGateways = createEntityService<any>('payment-gateways');
+export const emailTemplates = createEntityService<any>('email-templates');
+export const webhooks = createEntityService<any>('webhooks');
+export const reviews = createEntityService<any>('reviews');
+export const walletTransactions = createEntityService<any>('wallet-transactions');
+export const shippingRules = createEntityService<any>('shipping-rules');
+export const connectors = {
+	list: () => api.get<unknown[]>('/api/connectors'),
+	activate: (id: string) => api.post<unknown>(`/api/connectors/${id}/activate`),
+	deactivate: (id: string) => api.post<unknown>(`/api/connectors/${id}/deactivate`),
+};
+
+// Analytics
+export const analytics = {
+	getDashboard: () => api.get<DashboardStats>('/api/analytics/dashboard'),
+	getSalesSummary: (params?: Record<string, string>) =>
+		api.get<SalesSummary>('/api/analytics/sales', params),
+	getRevenueChart: (params?: Record<string, string>) =>
+		api.get<{ labels: string[]; data: number[] }>('/api/analytics/revenue', params),
+};
+
+// Cache
+export const cache = {
+	clear: () => api.post<{ message: string }>('/api/cache/clear'),
+	invalidate: (tag: string) => api.post<{ message: string }>('/api/cache/invalidate', { tag }),
 };
