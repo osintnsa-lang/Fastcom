@@ -1,24 +1,31 @@
 {
-  "name": "@svelteshop/website-worker",
-  "version": "0.1.0",
+  "name": "website",
+  "version": "0.0.1",
   "private": true,
-  "type": "module",
-  "main": "./src/index.ts",
   "scripts": {
-    "dev": "wrangler dev",
-    "build": "wrangler build",
-    "deploy": "wrangler deploy"
-  },
-  "dependencies": {
-    "@svelteshop/schema": "workspace:*",
-    "hono": "^4.6.0",
-    "@hono/zod-validator": "^0.4.0",
-    "zod": "^3.24.0",
-    "better-auth": "^0.5.0"
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-kit sync && svelte-check --accelerated",
+    "check:watch": "svelte-kit sync && svelte-check --accelerated --watch"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20241218.0",
-    "wrangler": "^3.100.0",
-    "typescript": "^5.7.0"
-  }
+    "@sveltejs/adapter-cloudflare": "^5.0.0",
+    "@sveltejs/kit": "^2.16.0",
+    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "svelte": "^5.0.0",
+    "svelte-check": "^4.0.0",
+    "typescript": "^5.0.0",
+    "vite": "^5.0.0",
+    "tailwindcss": "4.0.0-alpha.25",
+    "@tailwindcss/vite": "4.0.0-alpha.25",
+    "bits-ui": "next",
+    "lucide-svelte": "^0.471.0",
+    "lenis": "^1.1.18",
+    "tailwind-variants": "^0.3.1",
+    "tailwind-merge": "^2.6.0",
+    "clsx": "^2.1.1",
+    "tailwindcss-animate": "^1.0.7"
+  },
+  "type": "module"
 }
