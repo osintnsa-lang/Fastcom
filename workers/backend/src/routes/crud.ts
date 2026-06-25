@@ -1,13 +1,16 @@
 import { Hono } from 'hono';
-import type { WorkerEnv } from '@svelteshop/schema';
+import type { WorkerEnv, EntityCacheKey } from '@svelteshop/schema';
 import type { CacheMiddleware } from '../middleware/cache';
 import { CrudService } from '../lib/crud';
 
+type GetCache = () => CacheMiddleware;
+
 /**
  * Register CRUD routes for all entities.
+ * Routes are defined eagerly; cache is accessed lazily via getCache().
  * Each entity gets: GET /, GET /:id, POST /, PUT /:id, DELETE /:id
  */
-export function createCrudRoutes(router: Hono<{ Bindings: WorkerEnv }>, cache: CacheMiddleware): void {
+export function createCrudRoutes(router: Hono<{ Bindings: WorkerEnv }>, getCache: GetCache): void {
   const entities = [
     {
       path: 'products',
@@ -167,34 +170,70 @@ export function createCrudRoutes(router: Hono<{ Bindings: WorkerEnv }>, cache: C
       cacheKey: 'setting' as const,
       allowedFields: ['zone_id', 'name', 'type', 'rate', 'min_weight', 'max_weight', 'min_order_amount', 'max_order_amount'],
     },
+    {
+      path: 'order-items',
+      tableName: 'order_items',
+      searchFields: ['product_name', 'sku'],
+      cacheKey: 'order' as const,
+      allowedFields: ['order_id', 'product_id', 'variant_id', 'product_name', 'variant_name', 'sku', 'quantity', 'unit_price', 'total_price', 'image_url'],
+    },
+    {
+      path: 'product-variants',
+      tableName: 'product_variants',
+      searchFields: ['name', 'sku'],
+      cacheKey: 'product' as const,
+      allowedFields: ['product_id', 'name', 'sku', 'price', 'compare_at_price', 'weight', 'is_active', 'sort_order'],
+    },
+    {
+      path: 'product-images',
+      tableName: 'product_images',
+      searchFields: ['alt'],
+      cacheKey: 'product' as const,
+      allowedFields: ['product_id', 'url', 'alt', 'sort_order', 'is_primary'],
+    },
+    {
+      path: 'inventory',
+      tableName: 'inventory',
+      searchFields: [],
+      cacheKey: 'product' as const,
+      allowedFields: ['product_id', 'variant_id', 'quantity', 'low_stock_threshold', 'is_tracked'],
+    },
+    {
+      path: 'customer-addresses',
+      tableName: 'customer_addresses',
+      searchFields: ['label', 'city', 'country'],
+      cacheKey: 'customer' as const,
+      allowedFields: ['customer_id', 'label', 'first_name', 'last_name', 'company', 'address_line_1', 'address_line_2', 'city', 'state', 'postal_code', 'country', 'phone', 'is_default', 'is_billing'],
+    },
   ];
 
   for (const entity of entities) {
-    const crud = new CrudService({
-      tableName: entity.tableName,
-      entityName: entity.path,
-      cacheKey: entity.cacheKey,
-      cache,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      db: {} as any,
-      allowedFields: entity.allowedFields,
-      searchFields: entity.searchFields,
-    });
-
-    // Middleware to inject DB per-request
-    const withDb: Parameters<typeof router.get>[1] = async (c, next) => {
-      (crud as unknown as { config: { db: D1Database } }).config.db = c.env.DB;
-      await next();
-    };
-
-    // GET /api/{path}
-    router.get(`/${entity.path}`, withDb, async (c) => {
+    // GET /{path}
+    router.get(`/${entity.path}`, async (c) => {
+      const crud = new CrudService({
+        tableName: entity.tableName,
+        entityName: entity.path,
+        cacheKey: entity.cacheKey,
+        cache: getCache(),
+        db: c.env.DB,
+        allowedFields: entity.allowedFields,
+        searchFields: entity.searchFields,
+      });
       const result = await crud.list(c as any);
       return c.json(result);
     });
 
-    // GET /api/{path}/:id
-    router.get(`/${entity.path}/:id`, withDb, async (c) => {
+    // GET /{path}/:id
+    router.get(`/${entity.path}/:id`, async (c) => {
+      const crud = new CrudService({
+        tableName: entity.tableName,
+        entityName: entity.path,
+        cacheKey: entity.cacheKey,
+        cache: getCache(),
+        db: c.env.DB,
+        allowedFields: entity.allowedFields,
+        searchFields: entity.searchFields,
+      });
       const result = await crud.getById(c as any);
       if (!result.success) {
         return c.json(result, 404);
@@ -202,8 +241,17 @@ export function createCrudRoutes(router: Hono<{ Bindings: WorkerEnv }>, cache: C
       return c.json(result);
     });
 
-    // POST /api/{path}
-    router.post(`/${entity.path}`, withDb, async (c) => {
+    // POST /{path}
+    router.post(`/${entity.path}`, async (c) => {
+      const crud = new CrudService({
+        tableName: entity.tableName,
+        entityName: entity.path,
+        cacheKey: entity.cacheKey,
+        cache: getCache(),
+        db: c.env.DB,
+        allowedFields: entity.allowedFields,
+        searchFields: entity.searchFields,
+      });
       const result = await crud.create(c as any);
       if (!result.success) {
         return c.json(result, 400);
@@ -211,8 +259,17 @@ export function createCrudRoutes(router: Hono<{ Bindings: WorkerEnv }>, cache: C
       return c.json(result, 201);
     });
 
-    // PUT /api/{path}/:id
-    router.put(`/${entity.path}/:id`, withDb, async (c) => {
+    // PUT /{path}/:id
+    router.put(`/${entity.path}/:id`, async (c) => {
+      const crud = new CrudService({
+        tableName: entity.tableName,
+        entityName: entity.path,
+        cacheKey: entity.cacheKey,
+        cache: getCache(),
+        db: c.env.DB,
+        allowedFields: entity.allowedFields,
+        searchFields: entity.searchFields,
+      });
       const result = await crud.update(c as any);
       if (!result.success) {
         const status = result.error?.code === 'NOT_FOUND' ? 404 : 400;
@@ -221,8 +278,17 @@ export function createCrudRoutes(router: Hono<{ Bindings: WorkerEnv }>, cache: C
       return c.json(result);
     });
 
-    // DELETE /api/{path}/:id
-    router.delete(`/${entity.path}/:id`, withDb, async (c) => {
+    // DELETE /{path}/:id
+    router.delete(`/${entity.path}/:id`, async (c) => {
+      const crud = new CrudService({
+        tableName: entity.tableName,
+        entityName: entity.path,
+        cacheKey: entity.cacheKey,
+        cache: getCache(),
+        db: c.env.DB,
+        allowedFields: entity.allowedFields,
+        searchFields: entity.searchFields,
+      });
       const result = await crud.delete(c as any);
       if (!result.success) {
         return c.json(result, 404);

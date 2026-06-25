@@ -2,10 +2,11 @@ import { Hono } from 'hono';
 import type { WorkerEnv } from '@svelteshop/schema';
 import { registry } from '@svelteshop/connector-registry';
 import { registerFirstPartyConnectors } from '@svelteshop/connectors';
-import { createCacheMiddleware } from './middleware/cache';
-import { authMiddleware, corsMiddleware, errorHandler } from './middleware/auth';
+import { createCacheMiddleware, type CacheMiddleware } from './middleware/cache';
+import { authMiddleware, requireAuth, corsMiddleware, errorHandler } from './middleware/auth';
 import { createCrudRoutes } from './routes/crud';
 import { createIntegrationRoutes } from './routes/integrations';
+import { createAuthRoutes } from './routes/auth';
 
 // ============================================================
 // Initialize App
@@ -16,7 +17,6 @@ const app = new Hono<{ Bindings: WorkerEnv }>();
 // Global middleware
 app.use('*', errorHandler());
 app.use('*', corsMiddleware());
-app.use('/api/*', authMiddleware());
 
 // ============================================================
 // Health Check
@@ -25,71 +25,86 @@ app.use('/api/*', authMiddleware());
 app.get('/health', (c) => {
   return c.json({
     success: true,
-    data: {
-      status: 'ok',
-      timestamp: new Date().toISOString(),
-      version: '0.1.0',
-      environment: c.env.ENVIRONMENT ?? 'development',
-    },
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    version: '0.1.0',
+    environment: c.env.ENVIRONMENT ?? 'development',
   });
 });
 
 // ============================================================
-// Cache Management
+// Worker Initialization (runs once on startup)
 // ============================================================
 
-let cacheInstance: ReturnType<typeof createCacheMiddleware> | null = null;
+let initialized = false;
+let cacheInstance: CacheMiddleware;
 
-app.use('/api/*', async (c, next) => {
-  if (!cacheInstance) {
-    cacheInstance = createCacheMiddleware(c.env);
-  }
-  c.set('cache', cacheInstance);
-  c.set('registry', registry);
-  await next();
-});
+function initialize(env: WorkerEnv) {
+  if (initialized) return;
+  initialized = true;
+
+  // Create cache middleware
+  cacheInstance = createCacheMiddleware(env);
+
+  // Register first-party connectors
+  registerFirstPartyConnectors();
+
+  console.log('[Backend] Initialized. Connectors:', registry.getActiveConnectorIds().length);
+}
 
 // ============================================================
-// API Routes
+// API Routes (/api/*)
 // ============================================================
 
-// Register CRUD routes for all entities
 const api = new Hono<{ Bindings: WorkerEnv }>();
 
-api.use('*', async (c, next) => {
-  if (!cacheInstance) {
-    cacheInstance = createCacheMiddleware(c.env);
-  }
-  await next();
-});
+// Auth middleware for API routes
+api.use('*', authMiddleware());
+
+// --- Auth Routes (no auth required) ---
+const authRoutes = createAuthRoutes();
+api.route('/', authRoutes);
+
+// --- Protected CRUD Routes (auth required) ---
+const crudRoutes = new Hono<{ Bindings: WorkerEnv }>();
+crudRoutes.use('*', requireAuth());
+
+// Create all CRUD routes eagerly
+createCrudRoutes(crudRoutes, () => cacheInstance);
 
 // Mount CRUD routes
-api.use('*', async (c, next) => {
-  if (!cacheInstance) {
-    cacheInstance = createCacheMiddleware(c.env);
+api.route('/', crudRoutes);
+
+// --- Integration Routes ---
+const integrationRoutesProtected = new Hono<{ Bindings: WorkerEnv }>();
+integrationRoutesProtected.use('*', requireAuth());
+
+const integrations = createIntegrationRoutes();
+integrationRoutesProtected.route('/', integrations);
+
+api.route('/', integrationRoutesProtected);
+
+// Public integration data (no auth needed — used in head/body meta tags)
+api.get('/integrations/seo/public', async (c) => {
+  const db = c.env.DB;
+  const rows = await db
+    .prepare("SELECT key, value FROM settings WHERE group = 'seo'")
+    .all<{ key: string; value: string }>();
+
+  const result: Record<string, string> = {};
+  for (const row of rows.results ?? []) {
+    result[row.key] = row.value;
   }
-  // Create CRUD routes lazily (once)
-  if (!api.routes || api.routes.length === 0) {
-    createCrudRoutes(api, cacheInstance!);
-  }
-  await next();
+  return c.json({ success: true, data: result });
 });
 
-// Mount integration routes
-const integrations = createIntegrationRoutes();
-api.route('/integrations', integrations);
-api.route('/analytics', integrations);
-
-// ============================================================
-// Connector Routes
-// ============================================================
-
+// --- Connector Manager Routes ---
 api.get('/connectors', async (c) => {
   const serialized = registry.serialize();
   return c.json({ success: true, data: serialized });
 });
 
-api.post('/connectors/:id/activate', async (c) => {
+api.post('/connectors/:id/activate', requireAuth(), async (c) => {
   const id = c.req.param('id');
   try {
     await registry.activate(id);
@@ -108,7 +123,7 @@ api.post('/connectors/:id/activate', async (c) => {
   }
 });
 
-api.post('/connectors/:id/deactivate', async (c) => {
+api.post('/connectors/:id/deactivate', requireAuth(), async (c) => {
   const id = c.req.param('id');
   try {
     await registry.deactivate(id);
@@ -127,19 +142,13 @@ api.post('/connectors/:id/deactivate', async (c) => {
   }
 });
 
-// ============================================================
-// Cache Control Endpoints
-// ============================================================
-
-api.post('/cache/clear', async (c) => {
-  if (!cacheInstance) {
-    cacheInstance = createCacheMiddleware(c.env);
-  }
+// --- Cache Control Endpoints ---
+api.post('/cache/clear', requireAuth(), async (c) => {
   await cacheInstance.clearAll();
   return c.json({ success: true, data: { message: 'Cache cleared' } });
 });
 
-api.post('/cache/invalidate', async (c) => {
+api.post('/cache/invalidate', requireAuth(), async (c) => {
   const body = await c.req.json<{ tag: string }>();
   if (!body.tag) {
     return c.json(
@@ -147,14 +156,11 @@ api.post('/cache/invalidate', async (c) => {
       400,
     );
   }
-  if (!cacheInstance) {
-    cacheInstance = createCacheMiddleware(c.env);
-  }
   await cacheInstance.invalidateCache(body.tag);
   return c.json({ success: true, data: { message: `Cache invalidated for tag: ${body.tag}` } });
 });
 
-// Mount API routes
+// Mount all API routes under /api
 app.route('/api', api);
 
 // ============================================================
@@ -163,14 +169,10 @@ app.route('/api', api);
 
 export default {
   async fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response> {
-    // Initialize first-party connectors on first request
-    if (!cacheInstance) {
-      registerFirstPartyConnectors();
-    }
-
+    initialize(env);
     return app.fetch(request, env, ctx);
   },
 } satisfies ExportedHandler<WorkerEnv>;
 
-// Export types for RPC usage by other workers
+// Export types for Hono RPC consumption by frontend workers
 export type AppType = typeof api;

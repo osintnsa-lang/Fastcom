@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { z } from 'zod';
+import type { Context } from 'hono';
 import type { WorkerEnv } from '@svelteshop/schema';
 
 /**
@@ -9,10 +9,12 @@ import type { WorkerEnv } from '@svelteshop/schema';
 export function createIntegrationRoutes(): Hono<{ Bindings: WorkerEnv }> {
   const router = new Hono<{ Bindings: WorkerEnv }>();
 
+  type C = Context<{ Bindings: WorkerEnv }>;
+
   // ============================================================
   // Google Site Verification
   // ============================================================
-  router.get('/integrations/google/verification', async (c) => {
+  router.get('/integrations/google/verification', async (c: C) => {
     const db = c.env.DB;
     const setting = await db
       .prepare("SELECT value FROM settings WHERE key = 'google_verification_code'")
@@ -24,7 +26,7 @@ export function createIntegrationRoutes(): Hono<{ Bindings: WorkerEnv }> {
     });
   });
 
-  router.put('/integrations/google/verification', async (c) => {
+  router.put('/integrations/google/verification', async (c: C) => {
     const db = c.env.DB;
     const body = await c.req.json<{ code: string }>();
 
@@ -41,7 +43,7 @@ export function createIntegrationRoutes(): Hono<{ Bindings: WorkerEnv }> {
   // ============================================================
   // Google Analytics / Tag Manager
   // ============================================================
-  router.get('/integrations/google/analytics', async (c) => {
+  router.get('/integrations/google/analytics', async (c: C) => {
     const db = c.env.DB;
     const [ga, gtm] = await Promise.all([
       db.prepare("SELECT value FROM settings WHERE key = 'google_analytics_id'").first<{ value: string }>(),
@@ -57,7 +59,7 @@ export function createIntegrationRoutes(): Hono<{ Bindings: WorkerEnv }> {
     });
   });
 
-  router.put('/integrations/google/analytics', async (c) => {
+  router.put('/integrations/google/analytics', async (c: C) => {
     const db = c.env.DB;
     const body = await c.req.json<{ analyticsId?: string; tagManagerId?: string }>();
 
@@ -90,7 +92,7 @@ export function createIntegrationRoutes(): Hono<{ Bindings: WorkerEnv }> {
   // ============================================================
   // Facebook/Meta Pixel
   // ============================================================
-  router.get('/integrations/facebook/pixel', async (c) => {
+  router.get('/integrations/facebook/pixel', async (c: C) => {
     const db = c.env.DB;
     const setting = await db
       .prepare("SELECT value FROM settings WHERE key = 'facebook_pixel_id'")
@@ -102,7 +104,7 @@ export function createIntegrationRoutes(): Hono<{ Bindings: WorkerEnv }> {
     });
   });
 
-  router.put('/integrations/facebook/pixel', async (c) => {
+  router.put('/integrations/facebook/pixel', async (c: C) => {
     const db = c.env.DB;
     const body = await c.req.json<{ pixelId: string }>();
 
@@ -119,7 +121,7 @@ export function createIntegrationRoutes(): Hono<{ Bindings: WorkerEnv }> {
   // ============================================================
   // Custom Scripts (head/body injection)
   // ============================================================
-  router.get('/integrations/custom-scripts', async (c) => {
+  router.get('/integrations/custom-scripts', async (c: C) => {
     const db = c.env.DB;
     const [head, body] = await Promise.all([
       db.prepare("SELECT value FROM settings WHERE key = 'custom_head_scripts'").first<{ value: string }>(),
@@ -135,7 +137,7 @@ export function createIntegrationRoutes(): Hono<{ Bindings: WorkerEnv }> {
     });
   });
 
-  router.put('/integrations/custom-scripts', async (c) => {
+  router.put('/integrations/custom-scripts', async (c: C) => {
     const db = c.env.DB;
     const body = await c.req.json<{ headScripts?: string; bodyScripts?: string }>();
 
@@ -168,7 +170,7 @@ export function createIntegrationRoutes(): Hono<{ Bindings: WorkerEnv }> {
   // ============================================================
   // Email Provider Configuration
   // ============================================================
-  router.get('/integrations/email', async (c) => {
+  router.get('/integrations/email', async (c: C) => {
     const db = c.env.DB;
     const setting = await db
       .prepare("SELECT value FROM settings WHERE key = 'email_provider'")
@@ -180,7 +182,7 @@ export function createIntegrationRoutes(): Hono<{ Bindings: WorkerEnv }> {
     });
   });
 
-  router.put('/integrations/email', async (c) => {
+  router.put('/integrations/email', async (c: C) => {
     const db = c.env.DB;
     const body = await c.req.json<{
       provider: 'sendgrid' | 'resend' | 'smtp';
@@ -203,7 +205,7 @@ export function createIntegrationRoutes(): Hono<{ Bindings: WorkerEnv }> {
   // ============================================================
   // SEO / Open Graph / Social Meta Injection
   // ============================================================
-  router.get('/integrations/seo', async (c) => {
+  router.get('/integrations/seo', async (c: C) => {
     const db = c.env.DB;
     const rows = await db
       .prepare("SELECT key, value FROM settings WHERE group = 'seo'")
@@ -217,7 +219,7 @@ export function createIntegrationRoutes(): Hono<{ Bindings: WorkerEnv }> {
     return c.json({ success: true, data: result });
   });
 
-  router.put('/integrations/seo', async (c) => {
+  router.put('/integrations/seo', async (c: C) => {
     const db = c.env.DB;
     const body = await c.req.json<Record<string, string>>();
 
@@ -237,7 +239,7 @@ export function createIntegrationRoutes(): Hono<{ Bindings: WorkerEnv }> {
   // ============================================================
   // Webhook Management (incoming & outgoing)
   // ============================================================
-  router.get('/webhooks/events', async (c) => {
+  router.get('/webhooks/events', async (c: C) => {
     const events = [
       'order.created', 'order.updated', 'order.cancelled', 'order.refunded',
       'product.created', 'product.updated', 'product.deleted',
@@ -251,7 +253,7 @@ export function createIntegrationRoutes(): Hono<{ Bindings: WorkerEnv }> {
   // ============================================================
   // Analytics Summary
   // ============================================================
-  router.get('/analytics/summary', async (c) => {
+  router.get('/analytics/summary', async (c: C) => {
     const db = c.env.DB;
 
     const [totalProducts, totalOrders, totalCustomers, totalRevenue, pendingOrders, lowStock] =

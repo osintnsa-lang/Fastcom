@@ -1,6 +1,6 @@
-import { defineConfig } from 'drizzle-kit';
+import type { Config } from 'drizzle-kit';
 
-export default defineConfig({
+export default {
   schema: './src/schema/index.ts',
   out: './drizzle',
   dialect: 'sqlite',
@@ -10,4 +10,4 @@ export default defineConfig({
     databaseId: process.env.CLOUDFLARE_DATABASE_ID!,
     token: process.env.CLOUDFLARE_API_TOKEN!,
   },
-});
+} satisfies Config;
