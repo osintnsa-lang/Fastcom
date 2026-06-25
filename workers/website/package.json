@@ -1,13 +1,23 @@
 {
-  "name": "website",
+  "name": "@svelteshop/website-worker",
   "version": "0.0.1",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --accelerated",
     "check:watch": "svelte-kit sync && svelte-check --accelerated --watch"
+  },
+  "dependencies": {
+    "@svelteshop/schema": "workspace:*",
+    "@svelteshop/connector-registry": "workspace:*",
+    "lucide-svelte": "^0.471.0",
+    "lenis": "^1.1.18",
+    "tailwind-variants": "^0.3.1",
+    "tailwind-merge": "^2.6.0",
+    "clsx": "^2.1.1"
   },
   "devDependencies": {
     "@sveltejs/adapter-cloudflare": "^5.0.0",
@@ -17,15 +27,8 @@
     "svelte-check": "^4.0.0",
     "typescript": "^5.0.0",
     "vite": "^5.0.0",
-    "tailwindcss": "4.0.0-alpha.25",
-    "@tailwindcss/vite": "4.0.0-alpha.25",
-    "bits-ui": "next",
-    "lucide-svelte": "^0.471.0",
-    "lenis": "^1.1.18",
-    "tailwind-variants": "^0.3.1",
-    "tailwind-merge": "^2.6.0",
-    "clsx": "^2.1.1",
+    "tailwindcss": "^4.1.4",
+    "@tailwindcss/vite": "^4.1.4",
     "tailwindcss-animate": "^1.0.7"
-  },
-  "type": "module"
+  }
 }

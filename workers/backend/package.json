@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@svelteshop/schema": "workspace:*",
+    "@svelteshop/connectors": "workspace:*",
     "@svelteshop/connector-registry": "workspace:*",
     "hono": "^4.6.0",
     "@hono/zod-openapi": "^0.18.0",
