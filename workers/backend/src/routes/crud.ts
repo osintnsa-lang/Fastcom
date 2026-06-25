@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import type { WorkerEnv, EntityCacheKey } from '@svelteshop/schema';
+import type { WorkerEnv } from '@svelteshop/schema';
 import type { CacheMiddleware } from '../middleware/cache';
 import { CrudService } from '../lib/crud';
 
