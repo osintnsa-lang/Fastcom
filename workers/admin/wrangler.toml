@@ -1,0 +1,26 @@
+name = "svelteshop-admin"
+main = "src/index.ts"
+compatibility_date = "2024-12-18"
+compatibility_flags = ["nodejs_compat"]
+
+# D1 Database
+[[d1_databases]]
+binding = "DB"
+database_name = "svelteshop-db"
+database_id = ""
+
+# KV Cache
+[[kv_namespaces]]
+binding = "KV_CACHE"
+id = ""
+
+# R2 Media Storage
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "svelteshop-media"
+
+# Environment Variables
+[vars]
+ENVIRONMENT = "development"
+PUBLIC_API_URL = "http://localhost:8787"
+PUBLIC_ADMIN_URL = "http://localhost:8789"

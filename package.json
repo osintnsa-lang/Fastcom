@@ -1,0 +1,40 @@
+{
+  "name": "svelteshop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "workers/*"
+  ],
+  "scripts": {
+    "dev:backend": "cd workers/backend && wrangler dev",
+    "dev:website": "cd workers/website && wrangler dev",
+    "dev:admin": "cd workers/admin && wrangler dev",
+    "build:backend": "cd workers/backend && wrangler build",
+    "build:website": "cd workers/website && wrangler build",
+    "build:admin": "cd workers/admin && wrangler build",
+    "build:packages": "bun run --filter=@svelteshop/schema build && bun run --filter=@svelteshop/connector-registry build",
+    "build:all": "bun run build:packages && bun run build:backend && bun run build:website && bun run build:admin",
+    "dev:all": "concurrently \"bun run dev:backend\" \"bun run dev:website\" \"bun run dev:admin\"",
+    "lint": "eslint . --ext .ts,.js,.svelte",
+    "format": "prettier --write \"**/*.{ts,js,json,css,svelte}\"",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "cd packages/shared-schema && drizzle-kit generate",
+    "db:migrate": "cd packages/shared-schema && drizzle-kit migrate",
+    "db:push": "cd packages/shared-schema && drizzle-kit push"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260625.1",
+    "@types/node": "^22.0.0",
+    "concurrently": "^9.0.0",
+    "eslint": "^9.0.0",
+    "prettier": "^3.4.0",
+    "prettier-plugin-svelte": "^3.3.0",
+    "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "@svelteshop/schema": "workspace:*",
+    "@svelteshop/connector-registry": "workspace:*"
+  }
+}
