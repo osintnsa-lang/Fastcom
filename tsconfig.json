@@ -26,7 +26,9 @@
       "@svelteshop/schema": ["./packages/shared-schema/src"],
       "@svelteshop/schema/*": ["./packages/shared-schema/src/*"],
       "@svelteshop/connector-registry": ["./packages/connector-registry/src"],
-      "@svelteshop/connector-registry/*": ["./packages/connector-registry/src/*"]
+      "@svelteshop/connector-registry/*": ["./packages/connector-registry/src/*"],
+      "@svelteshop/connectors": ["./packages/connectors/src"],
+      "@svelteshop/connectors/*": ["./packages/connectors/*"]
     }
   },
   "exclude": ["node_modules", "dist", ".wrangler"]

@@ -8,6 +8,7 @@ import { createCrudRoutes } from './routes/crud';
 import { createIntegrationRoutes } from './routes/integrations';
 import { createAuthRoutes } from './routes/auth';
 import { createWishlistRoutes } from '@svelteshop/connectors/wishlist/routes';
+import { createReviewRoutes } from '@svelteshop/connectors/reviews/routes';
 
 // ============================================================
 // Initialize App
@@ -79,6 +80,10 @@ api.route('/', crudRoutes);
 // --- Wishlist Connector Routes ---
 const wishlistRoutes = createWishlistRoutes();
 api.route('/', wishlistRoutes);
+
+// --- Reviews & Ratings Connector Routes ---
+const reviewRoutes = createReviewRoutes();
+api.route('/', reviewRoutes);
 
 // --- Integration Routes ---
 const integrationRoutesProtected = new Hono<{ Bindings: WorkerEnv }>();
