@@ -7,6 +7,7 @@
     import ReviewCard from '$lib/components/ReviewCard.svelte';
     import ReviewForm from '$lib/components/ReviewForm.svelte';
     import ProductCarousel from '$lib/components/ProductCarousel.svelte';
+    import WishlistButton from '$lib/components/wishlist/WishlistButton.svelte';
     import Dialog, { Root as DialogRoot, Trigger as DialogTrigger } from '$lib/components/ui/Dialog.svelte';
     import { ShoppingCart, Heart, Share2, ShieldCheck, Truck, RefreshCw } from 'lucide-svelte';
 
@@ -99,9 +100,7 @@
                         <ShoppingCart class="h-5 w-5" />
                         Add to Cart
                     </Button>
-                    <Button variant="outline" size="icon" class="h-12 w-12 rounded-lg">
-                        <Heart class="h-5 w-5" />
-                    </Button>
+                    <WishlistButton {productId} class="h-12 w-12 rounded-lg" />
                 </div>
             </div>
 
