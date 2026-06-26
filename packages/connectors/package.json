@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "@svelteshop/connector-registry": "workspace:*",
-    "@svelteshop/schema": "workspace:*"
+    "@svelteshop/schema": "workspace:*",
+    "hono": "^4.6.0",
+    "zod": "^3.24.0"
   },
   "devDependencies": {
     "typescript": "^5.7.0"

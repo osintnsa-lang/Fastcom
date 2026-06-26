@@ -7,6 +7,7 @@ import { authMiddleware, requireAuth, corsMiddleware, errorHandler } from './mid
 import { createCrudRoutes } from './routes/crud';
 import { createIntegrationRoutes } from './routes/integrations';
 import { createAuthRoutes } from './routes/auth';
+import { createWishlistRoutes } from '@svelteshop/connectors/wishlist/routes';
 
 // ============================================================
 // Initialize App
@@ -74,6 +75,10 @@ createCrudRoutes(crudRoutes, () => cacheInstance);
 
 // Mount CRUD routes
 api.route('/', crudRoutes);
+
+// --- Wishlist Connector Routes ---
+const wishlistRoutes = createWishlistRoutes();
+api.route('/', wishlistRoutes);
 
 // --- Integration Routes ---
 const integrationRoutesProtected = new Hono<{ Bindings: WorkerEnv }>();
