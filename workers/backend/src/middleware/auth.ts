@@ -14,17 +14,12 @@ export interface AuthContext {
   sessionId?: string;
 }
 
-// Hono Variables type for typed c.set/c.get of auth context
-export interface AuthVariables {
-  auth: AuthContext;
-}
-
 /**
  * Middleware to extract auth info from request headers.
  * Expects a Bearer token in the Authorization header.
  */
-export function authMiddleware(): MiddlewareHandler<{ Bindings: WorkerEnv; Variables: AuthVariables }> {
-  return async (c: Context<{ Bindings: WorkerEnv; Variables: AuthVariables }>, next) => {
+export function authMiddleware(): MiddlewareHandler<{ Bindings: WorkerEnv }> {
+  return async (c: Context<{ Bindings: WorkerEnv }>, next) => {
     const authHeader = c.req.header('Authorization');
     const auth: AuthContext = {
       isAuthenticated: false,
@@ -69,9 +64,9 @@ export function authMiddleware(): MiddlewareHandler<{ Bindings: WorkerEnv; Varia
 /**
  * Require authentication — returns 401 if not authenticated.
  */
-export function requireAuth(): MiddlewareHandler<{ Bindings: WorkerEnv; Variables: AuthVariables }> {
-  return async (c: Context<{ Bindings: WorkerEnv; Variables: AuthVariables }>, next) => {
-    const auth = c.get('auth');
+export function requireAuth(): MiddlewareHandler<{ Bindings: WorkerEnv }> {
+  return async (c: Context<{ Bindings: WorkerEnv }>, next) => {
+    const auth = c.get('auth') as AuthContext | undefined;
     if (!auth?.isAuthenticated) {
       return c.json(
         { success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } },
@@ -85,9 +80,9 @@ export function requireAuth(): MiddlewareHandler<{ Bindings: WorkerEnv; Variable
 /**
  * Require admin role — returns 403 if not admin.
  */
-export function requireAdmin(): MiddlewareHandler<{ Bindings: WorkerEnv; Variables: AuthVariables }> {
-  return async (c: Context<{ Bindings: WorkerEnv; Variables: AuthVariables }>, next) => {
-    const auth = c.get('auth');
+export function requireAdmin(): MiddlewareHandler<{ Bindings: WorkerEnv }> {
+  return async (c: Context<{ Bindings: WorkerEnv }>, next) => {
+    const auth = c.get('auth') as AuthContext | undefined;
     if (!auth?.isAuthenticated) {
       return c.json(
         { success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } },

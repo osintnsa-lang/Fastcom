@@ -3,7 +3,7 @@ import type { WorkerEnv } from '@svelteshop/schema';
 import { registry } from '@svelteshop/connector-registry';
 import { registerFirstPartyConnectors } from '@svelteshop/connectors';
 import { createCacheMiddleware, type CacheMiddleware } from './middleware/cache';
-import { authMiddleware, requireAuth, corsMiddleware, errorHandler, type AuthVariables } from './middleware/auth';
+import { authMiddleware, requireAuth, corsMiddleware, errorHandler } from './middleware/auth';
 import { createCrudRoutes } from './routes/crud';
 import { createIntegrationRoutes } from './routes/integrations';
 import { createAuthRoutes } from './routes/auth';
@@ -11,16 +11,10 @@ import { createWishlistRoutes } from '@svelteshop/connectors/wishlist/routes';
 import { createReviewRoutes } from '@svelteshop/connectors/reviews/routes';
 
 // ============================================================
-// Hono App Type with Variables
-// ============================================================
-
-type AppBindings = { Bindings: WorkerEnv; Variables: AuthVariables };
-
-// ============================================================
 // Initialize App
 // ============================================================
 
-const app = new Hono<AppBindings>();
+const app = new Hono<{ Bindings: WorkerEnv }>();
 
 // Global middleware
 app.use('*', errorHandler());
@@ -64,7 +58,7 @@ function initialize(env: WorkerEnv) {
 // API Routes (/api/*)
 // ============================================================
 
-const api = new Hono<AppBindings>();
+const api = new Hono<{ Bindings: WorkerEnv }>();
 
 // Auth middleware for API routes
 api.use('*', authMiddleware());
@@ -74,7 +68,7 @@ const authRoutes = createAuthRoutes();
 api.route('/', authRoutes);
 
 // --- Protected CRUD Routes (auth required) ---
-const crudRoutes = new Hono<AppBindings>();
+const crudRoutes = new Hono<{ Bindings: WorkerEnv }>();
 crudRoutes.use('*', requireAuth());
 
 // Create all CRUD routes eagerly
@@ -92,7 +86,7 @@ const reviewRoutes = createReviewRoutes();
 api.route('/', reviewRoutes);
 
 // --- Integration Routes ---
-const integrationRoutesProtected = new Hono<AppBindings>();
+const integrationRoutesProtected = new Hono<{ Bindings: WorkerEnv }>();
 integrationRoutesProtected.use('*', requireAuth());
 
 const integrations = createIntegrationRoutes();
